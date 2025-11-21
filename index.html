@@ -1239,7 +1239,8 @@
       "b",
       "u",
       "mark",
-      "code"
+      "code",
+      "a"
     ]);
 
     // inline style 문자열을 [{prop, value}, ...] 로 파싱
@@ -1264,6 +1265,7 @@ function parseInlineStyle(styleStr) {
 
     // 단일 요소 → <block ...> XML 문자열
     // 단일 요소 → <block ...> XML 문자열
+// 단일 요소 → <block ...> XML 문자열
 function elementToBlockXml(el) {
   const tag = el.tagName.toLowerCase();
 
@@ -1272,10 +1274,7 @@ function elementToBlockXml(el) {
     return "";
   }
 
-  const typeName = tag + "_block";
-  let xml = `<block type="${typeName}">`;
-
-  /**************** 1) 속성(id, class, style) ****************/
+  /**************** 1) 공통: id, class, style → Attr 블록 ****************/
   const attrBlocks = [];
 
   // id
@@ -1299,18 +1298,18 @@ function elementToBlockXml(el) {
     }
   }
 
-  // style="..." → attr_style + style_* 조각들
-    const styleAttr = el.getAttribute && el.getAttribute("style");
+  // style="..." → attr_style + css_generic_decl 스택
+  const styleAttr = el.getAttribute && el.getAttribute("style");
   if (styleAttr) {
     const styleBlocks = [];
-    const parsedStyles = parseInlineStyle(styleAttr);  // 위에 이미 정의된 헬퍼 재사용
+    const parsedStyles = parseInlineStyle(styleAttr);
 
     parsedStyles.forEach(({ prop, value }) => {
       styleBlocks.push(
-        `<block type="css_generic_decl">` +
-          `<field name="PROP">${escapeXml(prop)}</field>` +
-          `<field name="VALUE">${escapeXml(value)}</field>` +
-        `</block>`
+        `<block type="css_generic_decl">
+           <field name="PROP">${escapeXml(prop)}</field>
+           <field name="VALUE">${escapeXml(value)}</field>
+         </block>`
       );
     });
 
@@ -1322,15 +1321,47 @@ function elementToBlockXml(el) {
     }
   }
 
+  /**************** 2) a 태그는 별도 처리 (a_block 구조에 맞게) ****************/
+  if (tag === "a") {
+    const href = el.getAttribute("href") || "#";
+    const textContent = el.textContent ? el.textContent.trim() : "";
 
-  // attr 블록 스택 연결
+    let xml = `<block type="a_block">`;
+
+    // ATTRS 스택
+    if (attrBlocks.length) {
+      xml += `<statement name="ATTRS">${chainBlocks(attrBlocks)}</statement>`;
+    } else {
+      xml += `<statement name="ATTRS"></statement>`;
+    }
+
+    // href 필드
+    xml += `<field name="HREF">${escapeXml(href)}</field>`;
+
+    // TEXT 인풋 (text_node 블록으로 감싸기)
+    xml +=
+      `<value name="TEXT">
+         <block type="text_node">
+           <field name="TEXT">${escapeXml(textContent)}</field>
+         </block>
+       </value>`;
+
+    xml += `</block>`;
+    return xml;
+  }
+
+  /**************** 3) 나머지 태그는 기존 컨테이너/텍스트 블록 패턴 ****************/
+  const typeName = tag + "_block";
+  let xml = `<block type="${typeName}">`;
+
+  // ATTRS
   if (attrBlocks.length) {
     xml += `<statement name="ATTRS">${chainBlocks(attrBlocks)}</statement>`;
   } else {
     xml += `<statement name="ATTRS"></statement>`;
   }
 
-  /**************** 2) 내용(텍스트 + 자식 태그) ****************/
+  // CONTENT (텍스트 + 자식 태그 재귀)
   const contentBlocks = [];
   el.childNodes.forEach((node) => {
     if (node.nodeType === 3) {
@@ -1344,7 +1375,6 @@ function elementToBlockXml(el) {
         );
       }
     } else if (node.nodeType === 1) {
-      // 자식 요소 태그
       const childBlock = elementToBlockXml(node);
       if (childBlock) contentBlocks.push(childBlock);
     }
@@ -1359,7 +1389,94 @@ function elementToBlockXml(el) {
   xml += `</block>`;
   return xml;
 }
+// ✅ body, div 등 엘리먼트에서 id / class / style을 읽어서
+//    attr_id / attr_class / attr_style(안에 CSS 블록들)로 만들어 주는 헬퍼
+function buildAttrBlocksForElement(el) {
+  const attrBlocks = [];
+  if (!el || el.nodeType !== 1) return attrBlocks;
 
+  // id → attr_id
+  if (el.id) {
+    attrBlocks.push(
+      `<block type="attr_id"><field name="VALUE">${escapeXml(
+        el.id
+      )}</field></block>`
+    );
+  }
+
+  // class → attr_class
+  if (el.className && typeof el.className === "string") {
+    const cls = el.className.trim();
+    if (cls) {
+      attrBlocks.push(
+        `<block type="attr_class"><field name="VALUE">${escapeXml(
+          cls
+        )}</field></block>`
+      );
+    }
+  }
+
+  // style → attr_style + (하늘색 CSS 속성 블록들)
+  if (el.hasAttribute("style")) {
+    const styleStr = el.getAttribute("style");
+    const decls = parseInlineStyle(styleStr);
+    const cssBlocks = [];
+
+    decls.forEach(({ prop, value }) => {
+      if (!prop) return;
+
+      // 필요에 따라 매핑 확장 가능
+      if (prop === "color") {
+        cssBlocks.push(
+          `<block type="css_color"><field name="TEXT">${escapeXml(
+            value
+          )}</field></block>`
+        );
+      } else if (prop === "font-size") {
+        cssBlocks.push(
+          `<block type="css_font_size"><field name="TEXT">${escapeXml(
+            value
+          )}</field></block>`
+        );
+      } else if (prop === "background-color") {
+        cssBlocks.push(
+          `<block type="css_background_color"><field name="TEXT">${escapeXml(
+            value
+          )}</field></block>`
+        );
+      } else if (prop === "margin") {
+        // margin: 20px; 같이 온 경우 → css_margin_side(all)
+        let v = value.trim();
+        if (v.endsWith("px")) v = v.slice(0, -2);
+        cssBlocks.push(
+          `<block type="css_margin_side">
+             <field name="SIDE">all</field>
+             <field name="VALUE">${escapeXml(v)}</field>
+           </block>`
+        );
+      } else {
+        // 그 외 속성은 제너릭 CSS 선언 블록으로 처리
+        cssBlocks.push(
+          `<block type="css_generic_decl">
+             <field name="PROP">${escapeXml(prop)}</field>
+             <field name="VALUE">${escapeXml(value)}</field>
+           </block>`
+        );
+      }
+    });
+
+    if (cssBlocks.length) {
+      const cssChain = chainBlocks(cssBlocks);
+      attrBlocks.push(
+        `<block type="attr_style">
+           <statement name="PROPS">${cssChain}</statement>
+         </block>`
+      );
+    }
+  }
+
+  return attrBlocks;
+}
 
     // 전체 HTML 문자열 → 워크스페이스에 블록 배치
     // 전체 HTML 문자열 → 워크스페이스에 블록 배치 (CSS + BODY)
@@ -1434,6 +1551,13 @@ if (!bodyLike || !bodyLike.childNodes || !bodyLike.childNodes.length) {
   bodyLike = doc.documentElement || doc;
 }
 
+// ✅ body 태그의 class / style 등을 attr 블록으로 변환
+const bodyAttrBlocks =
+  bodyLike && bodyLike.nodeType === 1
+    ? buildAttrBlocksForElement(bodyLike)
+    : [];
+
+
 if (bodyLike) {
   const nodes = bodyLike.childNodes;
   for (let i = 0; i < nodes.length; i++) {
@@ -1466,33 +1590,39 @@ if (bodyLike) {
 
 
   /**************** 3) 워크스페이스 XML 구성 (head + body) ****************/
-  let xml =
-    '<xml xmlns="https://developers.google.com/blockly/xml">' +
-    '<block type="html_root" x="30" y="30">' +
-    '<statement name="CONTENT">';
+let xml =
+  '<xml xmlns="https://developers.google.com/blockly/xml">' +
+  '<block type="html_root" x="30" y="30">' +
+  '<statement name="CONTENT">';
 
-  if (cssRuleBlocks.length) {
-    // ✅ head_block 안에 style_tag_block + css_rule_block 들을 넣고,
-    // next로 body_block을 연결
-    xml +=
-      '<block type="head_block">' +
-      '<statement name="ATTRS"></statement>' +
-      '<statement name="CONTENT">' +
-      '<block type="style_tag_block">' +
-      '<statement name="CSS">' +
-      chainBlocks(cssRuleBlocks) +
-      "</statement>" +
-      "</block>" +
-      "</statement>" +
-      "<next>" +
-      '<block type="body_block">' +
-      '<statement name="ATTRS"></statement>';
-  } else {
-    // CSS가 없으면 바로 body_block만 생성
-    xml +=
-      '<block type="body_block">' +
-      '<statement name="ATTRS"></statement>';
-  }
+if (cssRuleBlocks.length) {
+  xml +=
+    '<block type="head_block">' +
+    '<statement name="ATTRS"></statement>' +
+    '<statement name="CONTENT">' +
+    '<block type="style_tag_block">' +
+    '<statement name="CSS">' +
+    chainBlocks(cssRuleBlocks) +
+    "</statement>" +
+    "</block>" +
+    "</statement>" +
+    "<next>" +
+    '<block type="body_block">';
+
+} else {
+  xml += '<block type="body_block">';
+}
+
+// ✅ 여기에서 body ATTRS 채우기
+if (bodyAttrBlocks.length) {
+  xml +=
+    '<statement name="ATTRS">' +
+    chainBlocks(bodyAttrBlocks) +
+    "</statement>";
+} else {
+  xml += '<statement name="ATTRS"></statement>';
+}
+
 
   if (contentBlocks.length) {
     xml += `<statement name="CONTENT">${chainBlocks(contentBlocks)}</statement>`;
