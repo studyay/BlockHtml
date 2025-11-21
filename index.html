@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>HTML 블록 코딩 실험</title>
+
+  <!-- Blockly CDN -->
+  <script src="https://unpkg.com/blockly/blockly.min.js"></script>
+  <script src="https://unpkg.com/blockly/javascript.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      padding: 8px 16px;
+      background: #222;
+      color: #fff;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header span {
+      opacity: 0.7;
+      font-size: 12px;
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      height: calc(100vh - 40px);
+    }
+
+    #blocklyArea {
+      position: relative;
+      background: #111;
+    }
+
+    #blocklyDiv {
+      position: absolute;
+      inset: 0;
+    }
+
+    #rightPane {
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid #444;
+      background: #151515;
+      color: #eee;
+    }
+
+    #codeTitle,
+    #previewTitle {
+      padding: 6px 10px;
+      background: #222;
+      font-size: 12px;
+      border-bottom: 1px solid #333;
+    }
+
+    #codeContainer {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #code {
+      flex: 1;
+      width: 100%;
+      border: none;
+      resize: none;
+      padding: 8px;
+      background: #000;
+      color: #00e676;
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+      font-size: 12px;
+      outline: none;
+      border-bottom: 1px solid #333;
+      white-space: pre;
+    }
+
+    #previewContainer {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #preview {
+      flex: 1;
+      border: none;
+      background: #fff;
+    }
+
+    #saveHtml, #importHtml, #run {
+      margin-left: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      color: #000;
+    }
+
+    #run {
+      background: #00d483;
+    }
+
+    #saveHtml {
+      background: #00bcd4;
+    }
+
+    #importHtml {
+      background: #b288f2;
+    }
+
+    #run:hover, #saveHtml:hover, #importHtml:hover {
+      filter: brightness(1.1);
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div>
+      <strong>HTML 블록 코딩</strong>
+      <span>Blockly + JavaScript 데모</span>
+    </div>
+    <div>
+      <button id="run">REFRESH</button>
+      <button id="saveHtml">DOWNLOAD</button>
+
+      <!-- ✅ HTML → 블록 역변환용 -->
+      <button id="importHtml">UPLOAD</button>
+      <input type="file" id="loadHtmlFile" accept=".html,.htm" style="display:none" />
+    </div>
+  </header>
+
+
+  <main>
+    <!-- Blockly 영역 -->
+    <div id="blocklyArea">
+      <div id="blocklyDiv"></div>
+    </div>
+
+    <!-- 코드 / 미리보기 -->
+    <div id="rightPane">
+      <div id="codeContainer">
+        <div id="codeTitle">생성된 HTML 코드</div>
+        <textarea id="code" spellcheck="false"></textarea>
+      </div>
+      <div id="previewContainer">
+        <div id="previewTitle">미리보기</div>
+        <iframe id="preview"></iframe>
+      </div>
+    </div>
+  </main>
+
+  <!-- 툴박스 정의 -->
+  <xml id="toolbox" style="display: none">
+    <!-- HTML 전체 -->
+    <category name="HTML" colour="#8BC34A">
+
+      <!-- 1. 문서 구조 -->
+      <category name="Document" colour="#8BC34A">
+        <block type="html_root"></block>
+        <block type="head_block"></block>
+        <block type="body_block"></block>
+        <block type="title_block"></block>
+        <block type="meta_charset_block"></block>
+        <block type="link_stylesheet_block"></block>
+        <block type="style_tag_block"></block>
+        <block type="script_block"></block>
+      </category>
+
+      <!-- 2. 구획 Sectioning -->
+      <category name="Sectioning" colour="#CDDC39">
+        <block type="header_block"></block>
+        <block type="nav_block"></block>
+        <block type="section_block"></block>
+        <block type="article_block"></block>
+        <block type="aside_block"></block>
+        <block type="footer_block"></block>
+        <block type="main_block"></block>
+      </category>
+
+      <!-- 3. Grouping -->
+      <category name="Grouping" colour="#FFC107">
+        <block type="div_block"></block>
+        <block type="pre_block"></block>
+        <block type="blockquote_block"></block>
+        <block type="ol_block"></block>
+        <block type="ul_block"></block>
+        <block type="li_block"></block>
+        <block type="figure_block"></block>
+        <block type="figcaption_block"></block>
+      </category>
+
+      <!-- 4. Text-level -->
+      <category name="Text" colour="#FF9800">
+        <block type="h1_block"></block>
+        <block type="h2_block"></block>
+        <block type="h3_block"></block>
+        <block type="h4_block"></block>
+        <block type="h5_block"></block>
+        <block type="h6_block"></block>
+        <block type="p_block"></block>
+        <block type="a_block"></block>
+        <block type="em_block"></block>
+        <block type="strong_block"></block>
+        <block type="small_block"></block>
+        <block type="i_block"></block>
+        <block type="b_block"></block>
+        <block type="u_block"></block>
+        <block type="span_block"></block>
+        <block type="mark_block"></block>
+        <block type="code_block"></block>
+        <block type="sub_block"></block>
+        <block type="sup_block"></block>
+      </category>
+
+      <!-- 5. Multimedia -->
+      <category name="Multimedia" colour="#FF5722">
+        <block type="img_block"></block>
+        <block type="audio_block"></block>
+        <block type="video_block"></block>
+        <block type="source_block"></block>
+        <block type="picture_block"></block>
+        <block type="iframe_block"></block>
+      </category>
+
+      <!-- 텍스트 입력용 -->
+      <category name="Input" colour="#00BCD4">
+        <block type="text_node"></block>
+        <block type="html_text_block"></block>
+      </category>
+
+      <!-- 속성 / 스타일 조각 -->
+      <category name="Attribute" colour="#9C27B0">
+        <!-- 태그에 붙이는 보라색 속성 -->
+        <block type="attr_id"></block>
+        <block type="attr_class"></block>
+        <block type="attr_style"></block>
+        <sep></sep>
+      </category>
+
+    </category>
+
+    <!-- CSS -->
+    <category name="CSS" colour="#03A9F4">
+      <block type="style_tag_block"></block>
+      <block type="css_rule_block"></block>
+      <block type="css_generic_decl"></block>
+
+      <category name="Layout" colour="#03A9F4">
+        <block type="css_display"></block>
+        <block type="css_position"></block>
+        <block type="css_top"></block>
+        <block type="css_right"></block>
+        <block type="css_bottom"></block>
+        <block type="css_left"></block>
+        <block type="css_zindex"></block>
+      </category>
+
+      <category name="Box Model" colour="#00ACC1">
+        <block type="css_width"></block>
+        <block type="css_height"></block>
+        <block type="css_padding"></block>
+        <block type="css_margin"></block>
+        <block type="css_border"></block>
+        <block type="css_border_radius"></block>
+        <block type="css_margin_side"></block>
+        <block type="css_padding_side"></block>
+      </category>
+
+      <category name="Background" colour="#00BCD4">
+        <block type="css_background_color"></block>
+        <block type="css_background_image"></block>
+        <block type="css_background_repeat"></block>
+        <block type="css_background_position"></block>
+        <block type="css_background_size"></block>
+        <block type="css_background_attachment"></block>
+      </category>
+
+      <category name="Text" colour="#2196F3">
+        <block type="css_color"></block>
+        <block type="css_font_size"></block>
+        <block type="css_text_align"></block>
+        <block type="css_font_weight"></block>
+        <block type="css_line_height"></block>
+        <block type="css_letter_spacing"></block>
+        <block type="css_text_decoration"></block>
+        <block type="css_text_transform"></block>
+        <block type="css_font_family"></block>
+        <block type="css_font_face"></block>
+      </category>
+
+      <category name="Flex / Grid" colour="#2979FF">
+        <block type="css_justify_content"></block>
+        <block type="css_align_items"></block>
+        <block type="css_gap"></block>
+        <block type="css_flex_direction"></block>
+      </category>
+    </category>
+  </xml>
+
+  <script>
+    /**********************************************************
+ * 공통 색상 / 헬퍼
+ **********************************************************/
+    const HTML_CONTAINER_COLOR = 140;
+    const HTML_TEXT_COLOR = "#FF9800";
+    const HTML_MEDIA_COLOR = "#FF5722";
+
+    // ✅ Blockly 버전에 따라 Xml 헬퍼를 맞춰주는 부분
+    const Xml = (Blockly.utils && Blockly.utils.xml) ? Blockly.utils.xml : Blockly.Xml;
+
+
+    /**********************************************************
+     * Attribute 블록 (보라색)
+     **********************************************************/
+    Blockly.Blocks["attr_id"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("id")
+          .appendField(new Blockly.FieldTextInput("my-id"), "VALUE");
+        this.setPreviousStatement(true, "Attr");
+        this.setNextStatement(true, "Attr");
+        this.setColour("#9C27B0");
+      },
+    };
+    Blockly.JavaScript.forBlock["attr_id"] = function (block) {
+      const v = block.getFieldValue("VALUE") || "";
+      return ' id="' + v + '"';
+    };
+
+    Blockly.Blocks["attr_class"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("class")
+          .appendField(new Blockly.FieldTextInput("class-name"), "VALUE");
+        this.setPreviousStatement(true, "Attr");
+        this.setNextStatement(true, "Attr");
+        this.setColour("#9C27B0");
+      },
+    };
+    Blockly.JavaScript.forBlock["attr_class"] = function (block) {
+      const v = block.getFieldValue("VALUE") || "";
+      return ' class="' + v + '"';
+    };
+
+    // style 컨테이너 (안에 StyleProp 스택)
+    Blockly.Blocks["attr_style"] = {
+  init: function () {
+    this.appendDummyInput()
+      .appendField("style");
+    this.appendStatementInput("PROPS")
+      .setCheck(null)           // ✅ 어떤 CSS 블록이든 연결 가능
+      .appendField("스타일");
+    this.setPreviousStatement(true, "Attr");
+    this.setNextStatement(true, "Attr");
+    this.setColour("#9C27B0");
+  },
+};
+
+    Blockly.JavaScript.forBlock["attr_style"] = function (block) {
+      const propsRaw = Blockly.JavaScript.statementToCode(block, "PROPS") || "";
+      const props = propsRaw.replace(/\n/g, "");
+      return ' style="' + props + '"';
+    };
+
+    /**********************************************************
+     * 컨테이너 / 텍스트 태그 헬퍼
+     **********************************************************/
+    function defineContainerTag(tag, color) {
+      const typeName = tag + "_block";
+
+      Blockly.Blocks[typeName] = {
+        init: function () {
+          this.appendDummyInput()
+            .appendField("<" + tag);
+          this.appendStatementInput("ATTRS")
+            .setCheck("Attr")
+            .appendField("속성");
+          this.appendStatementInput("CONTENT")
+            .setCheck(null)
+            .appendField("내용");
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour(color);
+        },
+      };
+
+      Blockly.JavaScript.forBlock[typeName] = function (block) {
+        const attrsRaw = Blockly.JavaScript.statementToCode(block, "ATTRS") || "";
+        const attrs = attrsRaw.replace(/\n/g, "");
+        const content = Blockly.JavaScript.statementToCode(block, "CONTENT");
+        return "  <" + tag + attrs + ">\n" + content + "  </" + tag + ">\n";
+      };
+    }
+
+    function defineTextTag(tag, color) {
+      const typeName = tag + "_block";
+
+      Blockly.Blocks[typeName] = {
+        init: function () {
+          this.appendDummyInput()
+            .appendField("<" + tag);
+          this.appendStatementInput("ATTRS")
+            .setCheck("Attr")
+            .appendField("속성");
+          this.appendStatementInput("CONTENT")
+            .setCheck(null)
+            .appendField("내용");
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour(color);
+        },
+      };
+
+      Blockly.JavaScript.forBlock[typeName] = function (block) {
+        const attrsRaw = Blockly.JavaScript.statementToCode(block, "ATTRS") || "";
+        const attrs = attrsRaw.replace(/\n/g, "");
+        const content = Blockly.JavaScript.statementToCode(block, "CONTENT");
+        return "  <" + tag + attrs + ">\n" + content + "  </" + tag + ">\n";
+      };
+    }
+
+    /**********************************************************
+     * 1. 블록 정의 - HTML
+     **********************************************************/
+    // 텍스트 값 블록 (기존 String 타입)
+    Blockly.Blocks["text_node"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("텍스트")
+          .appendField(new Blockly.FieldTextInput("내용"), "TEXT");
+        this.setOutput(true, "String");
+        this.setColour("#00BCD4");
+      },
+    };
+    Blockly.JavaScript.forBlock["text_node"] = function (block) {
+      const text = block.getFieldValue("TEXT");
+      const code = '"' + text.replace(/"/g, "&quot;") + '"';
+      return [code, Blockly.JavaScript.ORDER_ATOMIC];
+    };
+
+    /*************************************************
+     * HTML 텍스트 블록 (문장형, HtmlNode)
+     *************************************************/
+    Blockly.Blocks["html_text_block"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField(new Blockly.FieldTextInput("텍스트"), "TEXT");
+        this.setPreviousStatement(true, "HtmlNode");
+        this.setNextStatement(true, "HtmlNode");
+        this.setColour("#00BCD4");
+      },
+    };
+    Blockly.JavaScript.forBlock["html_text_block"] = function (block) {
+      const t = block.getFieldValue("TEXT") || "";
+      return t + "\n";
+    };
+
+    // html 루트
+    Blockly.Blocks["html_root"] = {
+  init: function () {
+    this.appendDummyInput().appendField("html 문서");
+    this.appendStatementInput("CONTENT")
+      .setCheck(null);
+
+    // ✅ html_root도 다음 블록을 가질 수 있도록 연결 추가
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+
+    this.setColour(HTML_CONTAINER_COLOR);
+  },
+};
+
+    Blockly.JavaScript.forBlock["html_root"] = function (block) {
+      const content = Blockly.JavaScript.statementToCode(block, "CONTENT");
+      return "<!DOCTYPE html>\n<html>\n" + content + "</html>\n";
+    };
+
+    // head, body
+    defineContainerTag("head", HTML_CONTAINER_COLOR);
+
+    Blockly.Blocks["body_block"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("<body");
+        this.appendStatementInput("ATTRS")
+          .setCheck("Attr")
+          .appendField("속성");
+        this.appendStatementInput("CONTENT")
+          .setCheck(null)
+          .appendField("내용");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(HTML_CONTAINER_COLOR);
+      },
+    };
+    Blockly.JavaScript.forBlock["body_block"] = function (block) {
+      const attrsRaw = Blockly.JavaScript.statementToCode(block, "ATTRS") || "";
+      const attrs = attrsRaw.replace(/\n/g, "");
+      const content = Blockly.JavaScript.statementToCode(block, "CONTENT");
+      return "<body" + attrs + ">\n" + content + "</body>\n";
+    };
+
+    // title
+    Blockly.Blocks["title_block"] = {
+      init: function () {
+        this.appendDummyInput().appendField("<title>");
+        this.appendValueInput("TEXT")
+          .setCheck("String")
+          .appendField("텍스트");
+        this.appendDummyInput().appendField("</title>");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(HTML_CONTAINER_COLOR);
+      },
+    };
+    Blockly.JavaScript.forBlock["title_block"] = function (block) {
+      let text =
+        Blockly.JavaScript.valueToCode(
+          block,
+          "TEXT",
+          Blockly.JavaScript.ORDER_NONE
+        ) || '""';
+      text = text.replace(/^"|"$/g, "");
+      return "  <title>" + text + "</title>\n";
+    };
+
+    // meta charset
+    Blockly.Blocks["meta_charset_block"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("<meta charset=")
+          .appendField(new Blockly.FieldTextInput("UTF-8"), "CHARSET")
+          .appendField(">");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(HTML_CONTAINER_COLOR);
+      },
+    };
+    Blockly.JavaScript.forBlock["meta_charset_block"] = function (block) {
+      const charset = block.getFieldValue("CHARSET") || "UTF-8";
+      return '  <meta charset="' + charset + '">\n';
+    };
+
+    // link stylesheet
+    Blockly.Blocks["link_stylesheet_block"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("<link rel=\"stylesheet\" href=")
+          .appendField(new Blockly.FieldTextInput("style.css"), "HREF")
+          .appendField(">");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(HTML_CONTAINER_COLOR);
+      },
+    };
+    Blockly.JavaScript.forBlock["link_stylesheet_block"] = function (block) {
+      const href = block.getFieldValue("HREF") || "style.css";
+      return '  <link rel="stylesheet" href="' + href + '">\n';
+    };
+
+    // <style> 태그 (CSS 컨테이너)
+    Blockly.Blocks["style_tag_block"] = {
+      init: function () {
+        this.appendDummyInput().appendField("<style>");
+        this.appendStatementInput("CSS")
+          .setCheck(null);
+        this.appendDummyInput().appendField("</style>");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour("#03A9F4");
+      },
+    };
+    Blockly.JavaScript.forBlock["style_tag_block"] = function (block) {
+      const css = Blockly.JavaScript.statementToCode(block, "CSS");
+      return "<style>\n" + css + "</style>\n";
+    };
+
+    // script
+    Blockly.Blocks["script_block"] = {
+      init: function () {
+        this.appendDummyInput().appendField("<script>");
+        this.appendValueInput("CODE")
+          .setCheck("String")
+          .appendField("내용");
+        this.appendDummyInput().appendField("<\/script>");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(HTML_CONTAINER_COLOR);
+      },
+    };
+    Blockly.JavaScript.forBlock["script_block"] = function (block) {
+      let codeText =
+        Blockly.JavaScript.valueToCode(
+          block,
+          "CODE",
+          Blockly.JavaScript.ORDER_NONE
+        ) || '""';
+      codeText = codeText.replace(/^"|"$/g, "");
+      return "<script>\n" + codeText + "\n<\/script>\n";
+    };
+
+    // Sectioning / Grouping 컨테이너
+    [
+      "header",
+      "nav",
+      "section",
+      "article",
+      "aside",
+      "footer",
+      "main",
+      "figure",
+      "div",
+      "blockquote",
+      "pre",
+      "ol",
+      "ul",
+      "li"
+    ].forEach((tag) => defineContainerTag(tag, HTML_CONTAINER_COLOR));
+
+    // picture (멀티미디어 색)
+    defineContainerTag("picture", HTML_MEDIA_COLOR);
+
+    // 텍스트 태그들
+    [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "p",
+      "em",
+      "strong",
+      "small",
+      "i",
+      "b",
+      "u",
+      "span",
+      "mark",
+      "code",
+      "sub",
+      "sup",
+      "figcaption"
+    ].forEach((tag) => defineTextTag(tag, HTML_TEXT_COLOR));
+
+    // a 태그
+    Blockly.Blocks["a_block"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("<a");
+        this.appendStatementInput("ATTRS")
+          .setCheck("Attr")
+          .appendField("속성");
+        this.appendDummyInput()
+          .appendField("href")
+          .appendField(new Blockly.FieldTextInput("https://example.com"), "HREF");
+        this.appendValueInput("TEXT")
+          .setCheck("String")
+          .appendField("텍스트");
+        this.appendDummyInput()
+          .appendField("</a>");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(HTML_TEXT_COLOR);
+      },
+    };
+    Blockly.JavaScript.forBlock["a_block"] = function (block) {
+      const href = block.getFieldValue("HREF") || "#";
+      const attrsRaw = Blockly.JavaScript.statementToCode(block, "ATTRS") || "";
+      const attrs = attrsRaw.replace(/\n/g, "");
+      let text =
+        Blockly.JavaScript.valueToCode(
+          block,
+          "TEXT",
+          Blockly.JavaScript.ORDER_NONE
+        ) || '""';
+      text = text.replace(/^"|"$/g, "");
+      return '  <a' + attrs + ' href="' + href + '">' + text + "</a>\n";
+    };
+
+    // img
+    Blockly.Blocks["img_block"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("<img");
+        this.appendStatementInput("ATTRS")
+          .setCheck("Attr")
+          .appendField("속성");
+        this.appendDummyInput()
+          .appendField("src")
+          .appendField(new Blockly.FieldTextInput("image.png"), "SRC");
+        this.appendDummyInput()
+          .appendField("alt")
+          .appendField(new Blockly.FieldTextInput("설명 텍스트"), "ALT");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(HTML_MEDIA_COLOR);
+      },
+    };
+    Blockly.JavaScript.forBlock["img_block"] = function (block) {
+      const src = block.getFieldValue("SRC") || "";
+      const alt = block.getFieldValue("ALT") || "";
+      const attrsRaw = Blockly.JavaScript.statementToCode(block, "ATTRS") || "";
+      const attrs = attrsRaw.replace(/\n/g, "");
+      return '  <img' + attrs + ' src="' + src + '" alt="' + alt + '">\n';
+    };
+
+    // audio
+    Blockly.Blocks["audio_block"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("<audio controls");
+        this.appendStatementInput("ATTRS")
+          .setCheck("Attr")
+          .appendField("속성");
+        this.appendDummyInput()
+          .appendField("src")
+          .appendField(new Blockly.FieldTextInput("audio.mp3"), "SRC");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(HTML_MEDIA_COLOR);
+      },
+    };
+    Blockly.JavaScript.forBlock["audio_block"] = function (block) {
+      const src = block.getFieldValue("SRC") || "";
+      const attrsRaw = Blockly.JavaScript.statementToCode(block, "ATTRS") || "";
+      const attrs = attrsRaw.replace(/\n/g, "");
+      return '  <audio controls' + attrs + ' src="' + src + '"></audio>\n';
+    };
+
+    // video
+    Blockly.Blocks["video_block"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("<video controls");
+        this.appendStatementInput("ATTRS")
+          .setCheck("Attr")
+          .appendField("속성");
+        this.appendDummyInput()
+          .appendField("src")
+          .appendField(new Blockly.FieldTextInput("video.mp4"), "SRC");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(HTML_MEDIA_COLOR);
+      },
+    };
+    Blockly.JavaScript.forBlock["video_block"] = function (block) {
+      const src = block.getFieldValue("SRC") || "";
+      const attrsRaw = Blockly.JavaScript.statementToCode(block, "ATTRS") || "";
+      const attrs = attrsRaw.replace(/\n/g, "");
+      return '  <video controls' + attrs + ' src="' + src + '"></video>\n';
+    };
+
+    // source
+    Blockly.Blocks["source_block"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("<source");
+        this.appendStatementInput("ATTRS")
+          .setCheck("Attr")
+          .appendField("속성");
+        this.appendDummyInput()
+          .appendField("src")
+          .appendField(new Blockly.FieldTextInput("media.mp4"), "SRC");
+        this.appendDummyInput()
+          .appendField("type")
+          .appendField(new Blockly.FieldTextInput("video/mp4"), "TYPE");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(HTML_MEDIA_COLOR);
+      },
+    };
+    Blockly.JavaScript.forBlock["source_block"] = function (block) {
+      const src = block.getFieldValue("SRC") || "";
+      const type = block.getFieldValue("TYPE") || "";
+      const attrsRaw = Blockly.JavaScript.statementToCode(block, "ATTRS") || "";
+      const attrs = attrsRaw.replace(/\n/g, "");
+      return '  <source' + attrs + ' src="' + src + '" type="' + type + '">\n';
+    };
+
+    // iframe
+    Blockly.Blocks["iframe_block"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("<iframe");
+        this.appendStatementInput("ATTRS")
+          .setCheck("Attr")
+          .appendField("속성");
+        this.appendDummyInput()
+          .appendField("src")
+          .appendField(new Blockly.FieldTextInput("https://example.com"), "SRC");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(HTML_MEDIA_COLOR);
+      },
+    };
+    Blockly.JavaScript.forBlock["iframe_block"] = function (block) {
+      const src = block.getFieldValue("SRC") || "";
+      const attrsRaw = Blockly.JavaScript.statementToCode(block, "ATTRS") || "";
+      const attrs = attrsRaw.replace(/\n/g, "");
+      return '  <iframe' + attrs + ' src="' + src + '"></iframe>\n';
+    };
+
+    /**********************************************************
+     * 2. 블록 정의 - CSS
+     **********************************************************/
+    Blockly.Blocks["css_font_face"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("@font-face");
+
+        this.appendDummyInput()
+          .appendField("font-family")
+          .appendField(new Blockly.FieldTextInput("HsJandari"), "FAMILY");
+
+        this.appendDummyInput()
+          .appendField("src url")
+          .appendField(
+            new Blockly.FieldTextInput(
+              "https://cdn.jsdelivr.net/gh/projectnoonnu/2510-2@1.0/HSJandari.woff2"
+            ),
+            "SRC"
+          );
+
+        this.appendDummyInput()
+          .appendField("font-weight")
+          .appendField(
+            new Blockly.FieldDropdown([
+              ["normal", "normal"],
+              ["bold", "bold"],
+              ["100", "100"],
+              ["300", "300"],
+              ["400", "400"],
+              ["500", "500"],
+              ["700", "700"],
+              ["900", "900"],
+            ]),
+            "WEIGHT"
+          );
+
+        this.appendDummyInput()
+          .appendField("font-display")
+          .appendField(
+            new Blockly.FieldDropdown([
+              ["swap", "swap"],
+              ["auto", "auto"],
+              ["block", "block"],
+              ["fallback", "fallback"],
+              ["optional", "optional"],
+            ]),
+            "DISPLAY"
+          );
+
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour("#03A9F4");
+      },
+    };
+    Blockly.JavaScript.forBlock["css_font_face"] = function (block) {
+      const family = block.getFieldValue("FAMILY") || "HsJandari";
+      const src = block.getFieldValue("SRC") || "";
+      const weight = block.getFieldValue("WEIGHT") || "normal";
+      const display = block.getFieldValue("DISPLAY") || "swap";
+
+      let code = "@font-face {\n";
+      code += "  font-family: '" + family + "';\n";
+      if (src) {
+        code += "  src: url('" + src + "') format('woff2');\n";
+      }
+      code += "  font-weight: " + weight + ";\n";
+      code += "  font-display: " + display + ";\n";
+      code += "}\n\n";
+
+      return code;
+    };
+
+    Blockly.Blocks["css_rule_block"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("선택자")
+          .appendField(new Blockly.FieldTextInput("h1"), "SELECTOR");
+        this.appendStatementInput("DECLS")
+          .setCheck(null);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour("#03A9F4");
+      },
+    };
+    Blockly.JavaScript.forBlock["css_rule_block"] = function (block) {
+      const selector = block.getFieldValue("SELECTOR") || "*";
+      const decls = Blockly.JavaScript.statementToCode(block, "DECLS");
+      return selector + " {\n" + decls + "}\n\n";
+    };
+
+    function defineCssDropdownProp(typeName, label, fieldName, options) {
+      Blockly.Blocks[typeName] = {
+        init: function () {
+          this.appendDummyInput()
+            .appendField(label)
+            .appendField(new Blockly.FieldDropdown(options), fieldName);
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour("#03A9F4");
+        },
+      };
+      Blockly.JavaScript.forBlock[typeName] = function (block) {
+        const value = block.getFieldValue(fieldName);
+        return "  " + label + ": " + value + ";\n";
+      };
+    }
+
+    function defineCssValueProp(typeName, label) {
+      Blockly.Blocks[typeName] = {
+        init: function () {
+          this.appendDummyInput()
+            .appendField(label)
+            .appendField(new Blockly.FieldTextInput("값"), "TEXT");
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour("#03A9F4");
+        },
+      };
+
+      Blockly.JavaScript.forBlock[typeName] = function (block) {
+        const value = block.getFieldValue("TEXT") || "";
+        return "  " + label + ": " + value + ";\n";
+      };
+
+      // ✅ 임의 속성용 CSS 제너릭 블록
+      Blockly.Blocks["css_generic_decl"] = {
+        init: function () {
+          this.appendDummyInput()
+            .appendField("CSS 속성")
+            .appendField(new Blockly.FieldTextInput("property"), "PROP")
+            .appendField(":")
+            .appendField(new Blockly.FieldTextInput("value"), "VALUE");
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour("#03A9F4");
+        },
+      };
+      Blockly.JavaScript.forBlock["css_generic_decl"] = function (block) {
+        const prop = block.getFieldValue("PROP") || "";
+        const value = block.getFieldValue("VALUE") || "";
+        if (!prop) return "";
+        return "  " + prop + ": " + value + ";\n";
+      };
+
+    }
+
+    defineCssValueProp("css_font_family", "font-family");
+
+    // Layout
+    defineCssDropdownProp("css_display", "display", "VALUE", [
+      ["block", "block"],
+      ["inline", "inline"],
+      ["inline-block", "inline-block"],
+      ["flex", "flex"],
+      ["grid", "grid"],
+      ["none", "none"],
+    ]);
+    defineCssDropdownProp("css_position", "position", "VALUE", [
+      ["static", "static"],
+      ["relative", "relative"],
+      ["absolute", "absolute"],
+      ["fixed", "fixed"],
+      ["sticky", "sticky"],
+    ]);
+    ["top", "right", "bottom", "left", "z-index"].forEach((prop) => {
+      const typeName = "css_" + prop.replace("-", "");
+      defineCssValueProp(typeName, prop);
+    });
+
+    // Box model
+    ["width", "height", "padding", "margin", "border", "border-radius"].forEach(
+      (prop) => {
+        const typeName = "css_" + prop.replace("-", "_");
+        defineCssValueProp(typeName, prop);
+      }
+    );
+
+    // margin, padding side
+    Blockly.Blocks["css_margin_side"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("margin")
+          .appendField(new Blockly.FieldDropdown([
+            ["all", "all"],
+            ["top", "top"],
+            ["right", "right"],
+            ["bottom", "bottom"],
+            ["left", "left"],
+          ]), "SIDE")
+          .appendField(new Blockly.FieldTextInput("0"), "VALUE")
+          .appendField("px");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour("#03A9F4");
+      },
+    };
+    Blockly.JavaScript.forBlock["css_margin_side"] = function (block) {
+      const side = block.getFieldValue("SIDE");
+      const value = block.getFieldValue("VALUE") || "0";
+
+      let prop;
+      switch (side) {
+        case "top": prop = "margin-top"; break;
+        case "right": prop = "margin-right"; break;
+        case "bottom": prop = "margin-bottom"; break;
+        case "left": prop = "margin-left"; break;
+        case "all":
+        default: prop = "margin"; break;
+      }
+      return "  " + prop + ": " + value + "px;\n";
+    };
+
+    Blockly.Blocks["css_padding_side"] = {
+      init: function () {
+        this.appendDummyInput()
+          .appendField("padding")
+          .appendField(new Blockly.FieldDropdown([
+            ["all", "all"],
+            ["top", "top"],
+            ["right", "right"],
+            ["bottom", "bottom"],
+            ["left", "left"],
+          ]), "SIDE")
+          .appendField(new Blockly.FieldTextInput("0"), "VALUE")
+          .appendField("px");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour("#03A9F4");
+      },
+    };
+    Blockly.JavaScript.forBlock["css_padding_side"] = function (block) {
+      const side = block.getFieldValue("SIDE");
+      const value = block.getFieldValue("VALUE") || "0";
+
+      let prop;
+      switch (side) {
+        case "top": prop = "padding-top"; break;
+        case "right": prop = "padding-right"; break;
+        case "bottom": prop = "padding-bottom"; break;
+        case "left": prop = "padding-left"; break;
+        case "all":
+        default: prop = "padding"; break;
+      }
+      return "  " + prop + ": " + value + "px;\n";
+    };
+
+    // Background
+    defineCssValueProp("css_background_color", "background-color");
+    defineCssValueProp("css_background_image", "background-image");
+    defineCssDropdownProp("css_background_repeat", "background-repeat", "VALUE", [
+      ["repeat", "repeat"],
+      ["no-repeat", "no-repeat"],
+      ["repeat-x", "repeat-x"],
+      ["repeat-y", "repeat-y"],
+    ]);
+    defineCssValueProp("css_background_position", "background-position");
+    defineCssDropdownProp("css_background_size", "background-size", "VALUE", [
+      ["auto", "auto"],
+      ["cover", "cover"],
+      ["contain", "contain"],
+    ]);
+    defineCssDropdownProp(
+      "css_background_attachment",
+      "background-attachment",
+      "VALUE",
+      [
+        ["scroll", "scroll"],
+        ["fixed", "fixed"],
+        ["local", "local"],
+      ]
+    );
+
+    // Text
+    defineCssValueProp("css_color", "color");
+    defineCssValueProp("css_font_size", "font-size");
+    defineCssDropdownProp("css_text_align", "text-align", "VALUE", [
+      ["left", "left"],
+      ["center", "center"],
+      ["right", "right"],
+      ["justify", "justify"],
+    ]);
+    defineCssDropdownProp("css_font_weight", "font-weight", "VALUE", [
+      ["normal", "normal"],
+      ["bold", "bold"],
+      ["100", "100"],
+      ["200", "200"],
+      ["300", "300"],
+      ["400", "400"],
+      ["500", "500"],
+      ["600", "600"],
+      ["700", "700"],
+      ["800", "800"],
+      ["900", "900"],
+    ]);
+    defineCssValueProp("css_line_height", "line-height");
+    defineCssValueProp("css_letter_spacing", "letter-spacing");
+    defineCssDropdownProp(
+      "css_text_decoration",
+      "text-decoration",
+      "VALUE",
+      [
+        ["none", "none"],
+        ["underline", "underline"],
+        ["line-through", "line-through"],
+      ]
+    );
+    defineCssDropdownProp(
+      "css_text_transform",
+      "text-transform",
+      "VALUE",
+      [
+        ["none", "none"],
+        ["uppercase", "uppercase"],
+        ["lowercase", "lowercase"],
+        ["capitalize", "capitalize"],
+      ]
+    );
+
+    // Flex/Grid
+    defineCssDropdownProp(
+      "css_justify_content",
+      "justify-content",
+      "VALUE",
+      [
+        ["flex-start", "flex-start"],
+        ["center", "center"],
+        ["flex-end", "flex-end"],
+        ["space-between", "space-between"],
+        ["space-around", "space-around"],
+        ["space-evenly", "space-evenly"],
+      ]
+    );
+    defineCssDropdownProp("css_align_items", "align-items", "VALUE", [
+      ["stretch", "stretch"],
+      ["flex-start", "flex-start"],
+      ["center", "center"],
+      ["flex-end", "flex-end"],
+      ["baseline", "baseline"],
+    ]);
+    defineCssValueProp("css_gap", "gap");
+    defineCssDropdownProp(
+      "css_flex_direction",
+      "flex-direction",
+      "VALUE",
+      [
+        ["row", "row"],
+        ["row-reverse", "row-reverse"],
+        ["column", "column"],
+        ["column-reverse", "column-reverse"],
+      ]
+    );
+
+    /********************* HTML → 블록 역변환 헬퍼 *********************/
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+    }
+
+    // 여러 block XML 문자열을 <next>로 체인
+    function chainBlocks(blockXmlArray) {
+      if (!blockXmlArray.length) return "";
+
+      function helper(index) {
+        const block = blockXmlArray[index];
+        if (index === blockXmlArray.length - 1) return block;
+
+        const nextPart = helper(index + 1);
+        const closing = "</block>";
+        const last = block.lastIndexOf(closing);
+        if (last === -1) return block;
+
+        return (
+          block.slice(0, last) +
+          "<next>" +
+          nextPart +
+          "</next>" +
+          closing
+        );
+      }
+
+      return helper(0);
+    }
+
+    // body 안에서 지원할 태그 목록
+    const IMPORT_SUPPORTED_TAGS = new Set([
+      "div",
+      "section",
+      "article",
+      "header",
+      "footer",
+      "main",
+      "nav",
+      "aside",
+      "figure",
+      "ul",
+      "ol",
+      "li",
+      "p",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "span",
+      "strong",
+      "em",
+      "small",
+      "i",
+      "b",
+      "u",
+      "mark",
+      "code"
+    ]);
+
+    // inline style 문자열을 [{prop, value}, ...] 로 파싱
+function parseInlineStyle(styleStr) {
+  if (!styleStr) return [];
+
+  return styleStr
+    .split(";")                 // "color:red; font-size:10px"
+    .map(part => part.trim())
+    .filter(Boolean)
+    .map(part => {
+      const idx = part.indexOf(":");
+      if (idx === -1) return null;
+
+      const prop = part.slice(0, idx).trim().toLowerCase(); // color, font-size ...
+      const value = part.slice(idx + 1).trim();             // red, 10px ...
+
+      return { prop, value };
+    })
+    .filter(Boolean);
+}
+
+    // 단일 요소 → <block ...> XML 문자열
+    // 단일 요소 → <block ...> XML 문자열
+function elementToBlockXml(el) {
+  const tag = el.tagName.toLowerCase();
+
+  if (!IMPORT_SUPPORTED_TAGS.has(tag)) {
+    // 지원하지 않는 태그는 스킵
+    return "";
+  }
+
+  const typeName = tag + "_block";
+  let xml = `<block type="${typeName}">`;
+
+  /**************** 1) 속성(id, class, style) ****************/
+  const attrBlocks = [];
+
+  // id
+  if (el.id) {
+    attrBlocks.push(
+      `<block type="attr_id"><field name="VALUE">${escapeXml(
+        el.id
+      )}</field></block>`
+    );
+  }
+
+  // class
+  if (el.className && typeof el.className === "string") {
+    const cls = el.className.trim();
+    if (cls) {
+      attrBlocks.push(
+        `<block type="attr_class"><field name="VALUE">${escapeXml(
+          cls
+        )}</field></block>`
+      );
+    }
+  }
+
+  // style="..." → attr_style + style_* 조각들
+    const styleAttr = el.getAttribute && el.getAttribute("style");
+  if (styleAttr) {
+    const styleBlocks = [];
+    const parsedStyles = parseInlineStyle(styleAttr);  // 위에 이미 정의된 헬퍼 재사용
+
+    parsedStyles.forEach(({ prop, value }) => {
+      styleBlocks.push(
+        `<block type="css_generic_decl">` +
+          `<field name="PROP">${escapeXml(prop)}</field>` +
+          `<field name="VALUE">${escapeXml(value)}</field>` +
+        `</block>`
+      );
+    });
+
+    if (styleBlocks.length) {
+      const propsXml = chainBlocks(styleBlocks);
+      attrBlocks.push(
+        `<block type="attr_style"><statement name="PROPS">${propsXml}</statement></block>`
+      );
+    }
+  }
+
+
+  // attr 블록 스택 연결
+  if (attrBlocks.length) {
+    xml += `<statement name="ATTRS">${chainBlocks(attrBlocks)}</statement>`;
+  } else {
+    xml += `<statement name="ATTRS"></statement>`;
+  }
+
+  /**************** 2) 내용(텍스트 + 자식 태그) ****************/
+  const contentBlocks = [];
+  el.childNodes.forEach((node) => {
+    if (node.nodeType === 3) {
+      // 텍스트 노드
+      const t = node.nodeValue.trim();
+      if (t) {
+        contentBlocks.push(
+          `<block type="html_text_block"><field name="TEXT">${escapeXml(
+            t
+          )}</field></block>`
+        );
+      }
+    } else if (node.nodeType === 1) {
+      // 자식 요소 태그
+      const childBlock = elementToBlockXml(node);
+      if (childBlock) contentBlocks.push(childBlock);
+    }
+  });
+
+  if (contentBlocks.length) {
+    xml += `<statement name="CONTENT">${chainBlocks(contentBlocks)}</statement>`;
+  } else {
+    xml += `<statement name="CONTENT"></statement>`;
+  }
+
+  xml += `</block>`;
+  return xml;
+}
+
+
+    // 전체 HTML 문자열 → 워크스페이스에 블록 배치
+    // 전체 HTML 문자열 → 워크스페이스에 블록 배치 (CSS + BODY)
+function importHtmlAsBlocks(htmlText) {
+  console.log("importHtmlAsBlocks 호출됨");
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(htmlText, "text/html");
+  const head = doc.head;
+  const body = doc.body;
+
+  /**************** 1) 문서 전체의 <style> → CSS 블록 ****************/
+const cssRuleBlocks = [];
+
+// ✅ head 말고 문서 전체에서 <style> 태그 찾기
+const styleEls = doc.querySelectorAll("style");
+
+styleEls.forEach((styleEl) => {
+  const cssText = styleEl.textContent || "";
+
+  // "selector { ... }" 단위로만 처리하는 간단한 파서
+  const ruleRegex = /([^{}]+)\{([^{}]+)\}/g;
+  let match;
+  while ((match = ruleRegex.exec(cssText)) !== null) {
+    const selector = match[1].trim();
+    const declsText = match[2].trim();
+    if (!selector || !declsText) continue;
+
+    const declBlocks = [];
+    declsText.split(";").forEach((part) => {
+      const decl = part.trim();
+      if (!decl) return;
+      const colonIndex = decl.indexOf(":");
+      if (colonIndex === -1) return;
+
+      const prop = decl.slice(0, colonIndex).trim();
+      const val = decl.slice(colonIndex + 1).trim();
+      if (!prop || !val) return;
+
+      declBlocks.push(
+        `<block type="css_generic_decl">
+           <field name="PROP">${escapeXml(prop)}</field>
+           <field name="VALUE">${escapeXml(val)}</field>
+         </block>`
+      );
+    });
+
+    let ruleXml =
+      `<block type="css_rule_block">
+         <field name="SELECTOR">${escapeXml(selector)}</field>`;
+    if (declBlocks.length) {
+      ruleXml += `<statement name="DECLS">${chainBlocks(declBlocks)}</statement>`;
+    } else {
+      ruleXml += `<statement name="DECLS"></statement>`;
+    }
+    ruleXml += `</block>`;
+
+    cssRuleBlocks.push(ruleXml);
+  }
+});
+
+
+  /**************** 2) BODY → 기존처럼 HTML 블록 ****************/
+const contentBlocks = [];
+
+// ✅ 기본은 body를 기준으로,
+//    body가 없거나 비어 있으면 html(documentElement) 기준으로 fallback
+let bodyLike = body;
+
+// body가 없거나, 자식이 하나도 없는 경우 → html 루트로 대체
+if (!bodyLike || !bodyLike.childNodes || !bodyLike.childNodes.length) {
+  bodyLike = doc.documentElement || doc;
+}
+
+if (bodyLike) {
+  const nodes = bodyLike.childNodes;
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+
+    // head / style / script 등은 여기서 스킵 (CSS는 위에서 따로 처리했으니까)
+    if (
+      node.nodeType === 1 &&
+      ["head", "style", "script"].includes(node.tagName.toLowerCase())
+    ) {
+      continue;
+    }
+
+    if (node.nodeType === 3) {
+      // 루트 직계 텍스트
+      const t = node.nodeValue.trim();
+      if (t) {
+        contentBlocks.push(
+          `<block type="html_text_block"><field name="TEXT">${escapeXml(
+            t
+          )}</field></block>`
+        );
+      }
+    } else if (node.nodeType === 1) {
+      const bxml = elementToBlockXml(node);
+      if (bxml) contentBlocks.push(bxml);
+    }
+  }
+}
+
+
+  /**************** 3) 워크스페이스 XML 구성 (head + body) ****************/
+  let xml =
+    '<xml xmlns="https://developers.google.com/blockly/xml">' +
+    '<block type="html_root" x="30" y="30">' +
+    '<statement name="CONTENT">';
+
+  if (cssRuleBlocks.length) {
+    // ✅ head_block 안에 style_tag_block + css_rule_block 들을 넣고,
+    // next로 body_block을 연결
+    xml +=
+      '<block type="head_block">' +
+      '<statement name="ATTRS"></statement>' +
+      '<statement name="CONTENT">' +
+      '<block type="style_tag_block">' +
+      '<statement name="CSS">' +
+      chainBlocks(cssRuleBlocks) +
+      "</statement>" +
+      "</block>" +
+      "</statement>" +
+      "<next>" +
+      '<block type="body_block">' +
+      '<statement name="ATTRS"></statement>';
+  } else {
+    // CSS가 없으면 바로 body_block만 생성
+    xml +=
+      '<block type="body_block">' +
+      '<statement name="ATTRS"></statement>';
+  }
+
+  if (contentBlocks.length) {
+    xml += `<statement name="CONTENT">${chainBlocks(contentBlocks)}</statement>`;
+  } else {
+    xml += '<statement name="CONTENT"></statement>';
+  }
+
+  xml += "</block>"; // body_block 닫기
+
+  if (cssRuleBlocks.length) {
+    xml += "</next></block>"; // head_block 닫기
+  }
+
+  xml += "</statement></block></xml>";
+
+  console.log("생성된 워크스페이스용 XML:", xml);
+
+  try {
+    const xmlDom = Xml.textToDom(xml); // 파싱은 Xml(textToDom) 사용
+    workspace.clear();
+    Blockly.Xml.domToWorkspace(xmlDom, workspace); // 워크스페이스 반영
+    updateCodeAndPreview();
+    alert("HTML + CSS를 블록으로 불러왔습니다.");
+  } catch (e) {
+    console.error("HTML/CSS → 블록 변환 중 오류", e);
+    alert(
+      "HTML/CSS를 블록으로 변환하는 중 오류가 발생했습니다. 콘솔을 확인해 주세요."
+    );
+  }
+}
+
+
+
+
+    /**********************************************************
+     * 3. 워크스페이스 초기화
+     **********************************************************/
+    var blocklyArea = document.getElementById("blocklyArea");
+    var blocklyDiv = document.getElementById("blocklyDiv");
+    var workspace = Blockly.inject(blocklyDiv, {
+      toolbox: document.getElementById("toolbox"),
+      trashcan: true,
+      scrollbars: true,
+      renderer: "zelos",
+      zoom: {
+        controls: true,
+        wheel: true,
+        startScale: 0.9,
+        maxScale: 2,
+        minScale: 0.5,
+      },
+    });
+
+    const flyout = workspace.getFlyout && workspace.getFlyout();
+    if (flyout && flyout.setAutoClose) {
+      flyout.setAutoClose(false);
+    }
+
+    function onResize() {
+      var element = blocklyArea;
+      var x = 0;
+      var y = 0;
+      do {
+        x += element.offsetLeft;
+        y += element.offsetTop;
+        element = element.offsetParent;
+      } while (element);
+      blocklyDiv.style.left = x + "px";
+      blocklyDiv.style.top = y + "px";
+      blocklyDiv.style.width = blocklyArea.offsetWidth + "px";
+      blocklyDiv.style.height = blocklyArea.offsetHeight + "px";
+      Blockly.svgResize(workspace);
+    }
+    window.addEventListener("resize", onResize, false);
+    onResize();
+
+    /**********************************************************
+     * 4. 코드 생성 + 미리보기 + HTML 저장
+     **********************************************************/
+    var codeTextArea = document.getElementById("code");
+    var previewFrame = document.getElementById("preview");
+
+    function updateCodeAndPreview() {
+      let htmlCode = "";
+
+      try {
+        Blockly.JavaScript.init(workspace);
+
+        const topBlocks = workspace.getTopBlocks(true);
+        let rootBlock = null;
+        for (let i = 0; i < topBlocks.length; i++) {
+          if (topBlocks[i].type === "html_root") {
+            rootBlock = topBlocks[i];
+            break;
+          }
+        }
+
+        if (rootBlock) {
+          htmlCode = Blockly.JavaScript.blockToCode(rootBlock);
+          if (Array.isArray(htmlCode)) htmlCode = htmlCode[0];
+        }
+
+        htmlCode = Blockly.JavaScript.finish(htmlCode || "");
+
+        if (!htmlCode || !htmlCode.trim()) {
+          htmlCode =
+            "<!-- html 블록을 조립하면 여기에 코드가 생성됩니다. -->";
+        }
+      } catch (e) {
+        console.error(e);
+        htmlCode =
+          "<!-- 코드 생성 중 오류가 발생했습니다. 콘솔을 확인하세요. -->";
+      }
+
+      codeTextArea.value = htmlCode;
+      previewFrame.srcdoc = htmlCode;
+    }
+
+    document.getElementById("run")
+      .addEventListener("click", updateCodeAndPreview);
+
+    document.getElementById("saveHtml")
+      .addEventListener("click", function () {
+        const htmlContent = codeTextArea.value || "";
+        const blob = new Blob([htmlContent], { type: "text/html" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const now = new Date();
+        const stamp = now.toISOString().replace(/[:.]/g, "-");
+        a.href = url;
+        a.download = "blockly-html-" + stamp + ".html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+    workspace.addChangeListener(function (event) {
+      if (
+        event.type === Blockly.Events.BLOCK_MOVE ||
+        event.type === Blockly.Events.BLOCK_CHANGE ||
+        event.type === Blockly.Events.BLOCK_CREATE ||
+        event.type === Blockly.Events.BLOCK_DELETE
+      ) {
+        updateCodeAndPreview();
+      }
+    });
+
+    /**********************************************************
+     * 5. 초기 예시 블록 배치 (새 구조에 맞게 수정)
+     **********************************************************/
+    var startBlocksXML = `<xml xmlns="https://developers.google.com/blockly/xml"></xml>`;
+    var xmlDom = Xml.textToDom(startBlocksXML);   // 파싱은 Xml(textToDom) 사용
+    Blockly.Xml.domToWorkspace(xmlDom, workspace); // 워크스페이스 반영은 Blockly.Xml 사용
+    updateCodeAndPreview();
+
+    // ✅ HTML 파일을 불러와서 블록으로 역변환
+    const loadHtmlInput = document.getElementById("loadHtmlFile");
+    const importHtmlBtn = document.getElementById("importHtml");
+
+    importHtmlBtn.addEventListener("click", function () {
+      loadHtmlInput.click();
+    });
+
+    loadHtmlInput.addEventListener("change", function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const htmlText = ev.target.result;
+        importHtmlAsBlocks(htmlText);   // ✅ 위에서 수정한 함수
+      };
+      reader.readAsText(file, "utf-8");
+
+      // 동일 파일 다시 선택할 수 있도록 초기화
+      e.target.value = "";
+    });
+
+  </script>
+</body>
+
+</html>
